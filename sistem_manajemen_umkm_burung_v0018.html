@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen UMKM Burung Parrot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #FDFBF7;
+            color: #2C3E50;
+            padding-bottom: 80px; 
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 260px;
+            max-height: 300px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .bottom-nav-item.active {
+            color: #E67E22;
+        }
+        .bottom-nav-item.active span {
+            transform: scale(1.15);
+        }
+        .sub-tab-btn.active {
+            background-color: #047857; 
+            color: white;
+            border-color: #047857;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white shadow-sm border-b border-slate-100 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-3xl">🦜</span>
+                <div>
+                    <h1 class="font-extrabold text-lg text-slate-800 leading-tight">ParrotSys Web</h1>
+                    <p class="text-xs text-slate-500">Manajemen Toko kandang_jhon</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span id="sync-status" class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+                <span class="text-xs text-slate-600 font-semibold">Local-Active</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto px-4 py-6">
+
+        <!-- ================= TAB 1: DASHBOARD ================= -->
+        <section id="content-dashboard" class="tab-content active">
+            <div class="mb-4">
+                <h2 class="text-2xl font-black text-slate-800">Ringkasan Toko</h2>
+                <p class="text-sm text-slate-500">Analisis bisnis Anda secara real-time.</p>
+            </div>
+
+            <!-- FILTRASI BULANAN DASHBOARD -->
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 mb-6 flex items-center justify-between space-x-3">
+                <label class="text-xs font-extrabold text-slate-500 whitespace-nowrap flex items-center">
+                    <span class="mr-1.5">📅</span> Periode Laporan:
+                </label>
+                <select id="dashboard-period" onchange="handlePeriodChange(this.value)" class="border border-slate-200 p-2.5 rounded-xl text-xs bg-slate-50 text-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-orange-500 w-full">
+                    <option value="all">Semua Waktu</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <!-- Saldo Kas Fisik -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 col-span-2">
+                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Saldo Kas Fisik / Rekening</p>
+                    <p class="text-3xl font-black text-slate-800 mt-1" id="kpi-saldo">Rp 0</p>
+                    <div class="flex justify-between items-center mt-3 pt-3 border-t border-slate-50 text-xs text-slate-500">
+                        <span>Masuk: <strong class="text-green-600" id="kpi-masuk">Rp 0</strong></span>
+                        <span>Keluar: <strong class="text-red-500" id="kpi-keluar">Rp 0</strong></span>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Hutang/Piutang -->
+                <div class="bg-orange-50 p-4 rounded-2xl shadow-sm border border-orange-100 col-span-2 flex justify-between items-center">
+                    <div>
+                        <p class="text-[10px] text-orange-600 font-bold uppercase">Piutang (Uang di Pembeli)</p>
+                        <p class="text-base font-black text-orange-800 mt-0.5" id="kpi-piutang">Rp 0</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] text-red-600 font-bold uppercase">Hutang (Wajib Dibayar)</p>
+                        <p class="text-base font-black text-red-800 mt-0.5" id="kpi-hutang">Rp 0</p>
+                    </div>
+                </div>
+
+                <!-- KPI CARD: PENDAPATAN MAKELARAN (Pisah) -->
+                <div class="bg-indigo-50 p-4 rounded-2xl shadow-sm border border-indigo-100 col-span-1 flex flex-col justify-between">
+                    <p class="text-[10px] text-indigo-700 font-extrabold uppercase tracking-wider">Pendapatan Makelaran</p>
+                    <p class="text-lg font-black text-indigo-900 mt-2" id="kpi-makelaran">Rp 0</p>
+                </div>
+
+                <!-- KPI CARD: UANG TRANSPORT (Pisah) -->
+                <div class="bg-sky-50 p-4 rounded-2xl shadow-sm border border-sky-100 col-span-1 flex flex-col justify-between">
+                    <p class="text-[10px] text-sky-700 font-extrabold uppercase tracking-wider">Uang Transport</p>
+                    <p class="text-lg font-black text-sky-900 mt-2" id="kpi-transport">Rp 0</p>
+                </div>
+
+                <!-- Laba Burung & Pakan -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Laba Kotor Burung</p>
+                    <p class="text-lg font-bold text-green-600 mt-1" id="kpi-laba">Rp 0</p>
+                    <p class="text-[10px] text-slate-400 mt-1">Selisih Jual - Modal</p>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Laba Kotor Pakan</p>
+                    <p class="text-lg font-bold text-emerald-600 mt-1" id="kpi-laba-pakan">Rp 0</p>
+                    <p class="text-[10px] text-slate-400 mt-1">Selisih Jual - Beli Kas</p>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 col-span-2">
+                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Rugi Burung Mati</p>
+                    <p class="text-lg font-bold text-red-600 mt-1" id="kpi-rugi">Rp 0</p>
+                    <p class="text-[10px] text-slate-400 mt-1">Total Modal Aset Hangus</p>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6">
+                <h3 class="font-bold text-sm text-slate-700 mb-3 text-center">Rasio Status Burung</h3>
+                <div class="chart-container">
+                    <canvas id="dashInventoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6">
+                <h3 class="font-bold text-sm text-slate-700 mb-3 text-center">Keuangan (Pemasukan vs Pengeluaran)</h3>
+                <div class="chart-container">
+                    <canvas id="dashCashflowChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: BURUNG (INVENTARIS) ================= -->
+        <section id="content-burung" class="tab-content">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800">Stok Burung</h2>
+                    <p class="text-sm text-slate-500">Kelola burung paruh bengkok Anda.</p>
+                </div>
+                <button onclick="openModalBurung()" class="bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-md transition duration-200">
+                    + Burung
+                </button>
+            </div>
+
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 mb-4 space-y-3">
+                <div class="relative">
+                    <input type="text" id="search-burung" oninput="handleSearchBurung(this.value)" placeholder="Cari ID, jenis, atau catatan khusus..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 bg-slate-50/50">
+                    <span class="absolute left-3.5 top-3 text-slate-400">🔍</span>
+                </div>
+                <div class="flex items-center justify-between space-x-2">
+                    <label class="text-xs font-extrabold text-slate-500 whitespace-nowrap">Urutkan Berdasarkan:</label>
+                    <select id="sort-burung" onchange="handleSortBurung(this.value)" class="border border-slate-200 p-2 rounded-xl text-xs bg-slate-50/50 text-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <option value="id-asc">ID Terkecil (Awal)</option>
+                        <option value="id-desc">ID Terbesar (Terbaru)</option>
+                        <option value="abjad-asc">Jenis Burung (A - Z)</option>
+                        <option value="abjad-desc">Jenis Burung (Z - A)</option>
+                        <option value="harga-asc">Harga Modal (Termurah)</option>
+                        <option value="harga-desc">Harga Modal (Termahal)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex space-x-2 overflow-x-auto pb-3 mb-4">
+                <button onclick="filterBurung('Semua')" class="filter-btn bg-orange-100 text-orange-700 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap" id="filter-all">Semua</button>
+                <button onclick="filterBurung('Tersedia')" class="filter-btn bg-white text-slate-600 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-100 whitespace-nowrap" id="filter-tersedia">Tersedia</button>
+                <button onclick="filterBurung('Terjual')" class="filter-btn bg-white text-slate-600 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-100 whitespace-nowrap" id="filter-terjual">Terjual</button>
+                <button onclick="filterBurung('Mati')" class="filter-btn bg-white text-slate-600 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-100 whitespace-nowrap" id="filter-mati">Mati</button>
+            </div>
+
+            <div class="space-y-3" id="list-burung-container"></div>
+        </section>
+
+        <!-- ================= TAB 3: PAKAN ================= -->
+        <section id="content-pakan" class="tab-content">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800">Stok Bubur</h2>
+                    <p class="text-sm text-slate-500">Kelola stok bubur lolohan harian.</p>
+                </div>
+                <div class="flex space-x-1.5">
+                    <button onclick="openModalCampurPakan()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl shadow-md transition duration-200">
+                        🧪 Campur
+                    </button>
+                    <button onclick="openModalPakan()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold px-3 py-2.5 rounded-xl shadow-md transition duration-200">
+                        + Bubur
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-4" id="list-pakan-container"></div>
+        </section>
+
+        <!-- ================= TAB 4: KEUANGAN (KAS & TAGIHAN) ================= -->
+        <section id="content-keuangan" class="tab-content">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800">Buku Keuangan</h2>
+                    <p class="text-sm text-slate-500">Arus kas fisik dan hutang/piutang.</p>
+                </div>
+            </div>
+
+            <div class="flex bg-slate-100 p-1 rounded-xl mb-4 text-sm font-bold">
+                <button onclick="switchSubTabKeuangan('kas')" id="subtab-kas" class="sub-tab-btn active flex-1 py-2 rounded-lg transition-colors text-emerald-700 border border-transparent">
+                    💰 Arus Kas Fisik
+                </button>
+                <button onclick="switchSubTabKeuangan('tagihan')" id="subtab-tagihan" class="sub-tab-btn flex-1 py-2 rounded-lg transition-colors text-slate-500 border border-transparent">
+                    📒 Buku Tagihan
+                </button>
+            </div>
+
+            <div id="panel-keuangan-kas">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 mb-4 flex items-center justify-between space-x-2">
+                    <label class="text-xs font-extrabold text-slate-500 whitespace-nowrap">Urutkan Kas:</label>
+                    <select id="sort-transaksi" onchange="handleSortTransaksi(this.value)" class="border border-slate-200 p-2 rounded-xl text-xs bg-slate-50/50 text-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full">
+                        <option value="tanggal-desc">Terbaru (Paling Baru)</option>
+                        <option value="tanggal-asc">Terlama (Paling Lama)</option>
+                    </select>
+                </div>
+
+                <button onclick="openModalTransaksi()" class="w-full mb-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-3 rounded-xl shadow-md transition duration-200 flex justify-center items-center">
+                    <span class="mr-2 text-lg">+</span> Catat Kas Masuk / Keluar Baru
+                </button>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 bg-slate-50/50 border-b border-slate-100 flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Riwayat Transaksi</span>
+                        <span class="text-xs font-bold text-slate-600" id="txt-total-trx">0 Transaksi</span>
+                    </div>
+                    <div class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto" id="list-transaksi-container"></div>
+                </div>
+            </div>
+
+            <div id="panel-keuangan-tagihan" class="hidden">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 mb-4 flex items-center justify-between space-x-2">
+                    <label class="text-xs font-extrabold text-slate-500 whitespace-nowrap">Urutkan Tagihan:</label>
+                    <select id="sort-tagihan" onchange="handleSortTagihan(this.value)" class="border border-slate-200 p-2 rounded-xl text-xs bg-slate-50/50 text-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full">
+                        <option value="jatuh-tempo-asc">Jatuh Tempo (Terdekat)</option>
+                        <option value="jatuh-tempo-desc">Jatuh Tempo (Terjauh)</option>
+                        <option value="tanggal-desc">Tanggal Buat (Terbaru)</option>
+                        <option value="tanggal-asc">Tanggal Buat (Terlama)</option>
+                    </select>
+                </div>
+                <div class="space-y-3" id="list-tagihan-container"></div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 5: BACKUP & DATA ================= -->
+        <section id="content-setting" class="tab-content">
+            <div class="mb-6">
+                <h2 class="text-2xl font-black text-slate-800">Manajemen Data</h2>
+                <p class="text-sm text-slate-500">Amankan data usaha burung paruh bengkok Anda.</p>
+            </div>
+
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-2xl mb-6 shadow-sm">
+                <div class="flex items-start">
+                    <span class="text-2xl mr-3">⚠️</span>
+                    <div>
+                        <h4 class="font-extrabold text-sm text-amber-900 leading-tight">PENTING: Lakukan Backup Rutin!</h4>
+                        <p class="text-xs text-amber-800 mt-1 leading-relaxed">
+                            Seluruh data ParrotSys disimpan di dalam memori internal browser HP Anda. 
+                            <strong>Data Anda akan terhapus jika Anda membersihkan cache/history browser Anda.</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-emerald-50 p-5 rounded-2xl shadow-sm border border-emerald-100 mb-6">
+                <h3 class="font-bold text-emerald-800 mb-2 flex items-center"><span class="text-xl mr-2">📊</span> Ekspor Laporan (Spreadsheet)</h3>
+                <button onclick="eksporExcelGabungan()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold py-3 px-4 rounded-xl transition duration-200 shadow-md flex justify-between items-center">
+                    <span class="flex items-center"><span class="mr-2">📁</span> Unduh Semua Laporan</span>
+                    <span class="bg-emerald-800 text-white text-xs px-2 py-0.5 rounded font-black">.xlsx</span>
+                </button>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6">
+                <h3 class="font-bold text-slate-700 mb-2 flex items-center"><span class="text-xl mr-2">💾</span> Ekspor Cadangan (Backup Sistem)</h3>
+                <button onclick="eksporData()" class="w-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold py-3 rounded-xl transition duration-200 shadow-sm">
+                    Unduh File Backup (.json)
+                </button>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6">
+                <h3 class="font-bold text-slate-700 mb-2 flex items-center"><span class="text-xl mr-2">📤</span> Impor Cadangan (Restore)</h3>
+                <input type="file" id="file-backup-input" class="hidden" accept=".json" onchange="imporData(event)">
+                <button onclick="triggerFileSelect()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold py-3 rounded-xl transition duration-200">
+                    Pilih File Backup & Impor
+                </button>
+            </div>
+
+            <div class="bg-red-50 p-5 rounded-2xl border border-red-100 mb-6">
+                <h3 class="font-bold text-red-800 mb-1 flex items-center"><span class="text-xl mr-2">⚠️</span> Atur Ulang Semua Data</h3>
+                <button onclick="resetSemuaData()" class="w-full bg-red-600 hover:bg-red-700 text-white text-sm font-bold py-2.5 rounded-xl transition duration-200">
+                    Hapus Seluruh Data Toko
+                </button>
+            </div>
+        </section>
+
+        <!-- Global Footer untuk Semua Menu -->
+        <footer class="mt-8 pt-4 border-t border-slate-200 text-center text-xs text-slate-400 pb-4">
+            <p>Copyright © 2026 ParrotSys Web</p>
+            <p class="mt-1">Dibuat oleh <span class="font-bold text-orange-500">@ecycream_27</span></p>
+        </footer>
+
+    </main>
+
+    <!-- ================= MODAL: TAMBAH/EDIT BURUNG ================= -->
+    <div id="modal-burung" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl transition duration-300">
+            <div class="bg-orange-500 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg" id="modal-burung-title">Tambah Burung Baru</h3>
+                <button onclick="closeModalBurung()" class="text-white hover:text-orange-200 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 max-h-[450px] overflow-y-auto">
+                <input type="hidden" id="form-burung-id-edit">
+                <div class="space-y-4">
+                    
+                    <div id="form-burung-jumlah-container">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Jumlah Burung (Ekor)</label>
+                        <input type="number" id="form-burung-jumlah" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" value="1" min="1">
+                        <p class="text-[10px] text-slate-400 mt-1">Sistem akan mengalikan harga modal x jumlah burung secara otomatis di Kas.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">ID Burung Awal</label>
+                        <input type="text" id="form-burung-id" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm bg-slate-50" placeholder="Contoh: BRG-001">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Jenis Burung</label>
+                        <select id="form-burung-jenis" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" onchange="checkJenisLainnya()">
+                            <option value="Sun Conure">Sun Conure</option>
+                            <option value="Falk (Cockatiel)">Falk (Cockatiel)</option>
+                            <option value="Monk Parakeet">Monk Parakeet</option>
+                            <option value="Parkit">Parkit</option>
+                            <option value="Lovebird">Lovebird</option>
+                            <option value="Lainnya">Lainnya...</option>
+                        </select>
+                    </div>
+
+                    <div id="form-jenis-lainnya-container" class="hidden">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Nama Jenis Burung Kustom</label>
+                        <input type="text" id="form-burung-jenis-lainnya" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="Contoh: Kakatua Alba">
+                    </div>
+
+                    <div class="bg-red-50 p-3 rounded-xl border border-red-100">
+                        <label class="block text-xs font-bold text-red-800 mb-1">Harga Modal (Beli) per Ekor (Rp)</label>
+                        <input type="number" id="form-burung-modal" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm mb-2" placeholder="100000">
+                        
+                        <label class="block text-[10px] font-bold text-red-600 mb-1">Status Pembayaran Kulakan:</label>
+                        <select id="form-burung-metode-beli" onchange="toggleMetodeBeli()" class="w-full border border-slate-200 p-2 rounded-xl text-xs mb-2">
+                            <option value="Lunas">✅ Kas Keluar Lunas (Full Pay)</option>
+                            <option value="DP">⏱️ Bayar DP / Hutang Sebagian</option>
+                        </select>
+
+                        <div id="form-dp-beli-container" class="hidden grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-red-200">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Total DP Dibayar</label>
+                                <input type="number" id="form-burung-dp-beli" class="w-full border border-slate-200 p-2 rounded-xl text-xs" placeholder="Misal: 50000">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Jatuh Tempo</label>
+                                <input type="date" id="form-burung-tempo-beli" class="w-full border border-slate-200 p-2 rounded-xl text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Kondisi Khusus / Catatan Fisik</label>
+                        <input type="text" id="form-burung-kondisi" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="Contoh: Sehat walafiat, dll.">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Status Burung Saat Ini</label>
+                        <select id="form-burung-status" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" onchange="toggleFormHargaJual()">
+                            <option value="Tersedia">Tersedia (Di Kandang)</option>
+                            <option value="Terjual">Terjual / Laku</option>
+                            <option value="Mati">Mati</option>
+                            <option value="Minus">Minus</option>
+                        </select>
+                    </div>
+
+                    <div id="form-harga-jual-container" class="hidden bg-green-50 p-3 rounded-xl border border-green-100">
+                        <label class="block text-xs font-bold text-green-800 mb-1">Harga Jual (Deal) per Ekor (Rp)</label>
+                        <input type="number" id="form-burung-jual" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm mb-2" placeholder="800000">
+                        
+                        <label class="block text-[10px] font-bold text-green-700 mb-1">Status Pembayaran Pembeli:</label>
+                        <select id="form-burung-metode-jual" onchange="toggleMetodeJual()" class="w-full border border-slate-200 p-2 rounded-xl text-xs mb-2">
+                            <option value="Lunas">✅ Pemasukan Lunas (Full Pay)</option>
+                            <option value="DP">⏱️ Pembeli Bayar DP / Piutang</option>
+                        </select>
+
+                        <div id="form-dp-jual-container" class="hidden grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-green-200">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Total DP Diterima</label>
+                                <input type="number" id="form-burung-dp-jual" class="w-full border border-slate-200 p-2 rounded-xl text-xs" placeholder="Misal: 100000">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Jatuh Tempo</label>
+                                <input type="date" id="form-burung-tempo-jual" class="w-full border border-slate-200 p-2.5 rounded-xl text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex space-x-2">
+                <button onclick="closeModalBurung()" class="w-1/2 bg-white border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100">Batal</button>
+                <button onclick="saveBurung()" class="w-1/2 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-bold shadow-md">Simpan Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: PELUNASAN TAGIHAN ================= -->
+    <div id="modal-bayar-tagihan" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl transition duration-300">
+            <div class="bg-blue-600 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg">Bayar / Cicil Tagihan</h3>
+                <button onclick="closeModalBayarTagihan()" class="text-white hover:text-blue-200 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5">
+                <input type="hidden" id="form-tagihan-id">
+                <div class="mb-4">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Informasi Tagihan</p>
+                    <p class="text-sm font-extrabold text-slate-800" id="form-tagihan-desc">-</p>
+                    <p class="text-xs text-slate-500 mt-1">Sisa yang harus dibayar: <strong class="text-blue-600 text-base" id="form-tagihan-sisa">Rp 0</strong></p>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Nominal Cicilan / Pelunasan (Rp)</label>
+                        <input type="number" id="form-tagihan-nominal" class="w-full border border-blue-200 p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan jumlah uang">
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex space-x-2">
+                <button onclick="closeModalBayarTagihan()" class="w-1/2 bg-white border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100">Batal</button>
+                <button onclick="saveBayarTagihan()" class="w-1/2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-md">Simpan Kas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TRANSAKSI KAS BIASA ================= -->
+    <div id="modal-transaksi" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl transition duration-300">
+            <div class="bg-emerald-600 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg">Catat Arus Kas Baru</h3>
+                <button onclick="closeModalTransaksi()" class="text-white hover:text-emerald-200 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Jenis Kas</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="selectTipeKas('Pemasukan')" id="btn-kas-pemasukan" class="py-2.5 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700">Pemasukan (+)</button>
+                            <button type="button" onclick="selectTipeKas('Pengeluaran')" id="btn-kas-pengeluaran" class="py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50">Pengeluaran (-)</button>
+                            <button type="button" onclick="selectTipeKas('Sampingan')" id="btn-kas-sampingan" class="py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50">Sampingan (*)</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Kategori</label>
+                        <select id="form-kas-kategori" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm">
+                            <option value="Jual Burung">Penjualan Burung</option>
+                            <option value="Jual Pakan">Penjualan Pakan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Nominal (Rp)</label>
+                        <input type="number" id="form-kas-nominal" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="50000">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Keterangan / Detail</label>
+                        <input type="text" id="form-kas-keterangan" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="Contoh: Pembelian Nutribird 1 Dus">
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex space-x-2">
+                <button onclick="closeModalTransaksi()" class="w-1/2 bg-white border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100">Batal</button>
+                <button onclick="saveTransaksi()" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-md">Simpan Kas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TAMBAH/EDIT JENIS PAKAN ================= -->
+    <div id="modal-pakan" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl transition duration-300">
+            <div class="bg-orange-500 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg" id="modal-pakan-title">Tambah Jenis Bubur Baru</h3>
+                <button onclick="closeModalPakan()" class="text-white hover:text-orange-200 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5">
+                <div class="space-y-4 text-slate-700">
+                    <input type="hidden" id="form-pakan-id-edit">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Nama / Merk Bubur</label>
+                        <input type="text" id="form-pakan-nama" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="Contoh: Nutribird A21">
+                    </div>
+                    
+                    <div id="form-pakan-stok-container">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Stok Awal (Jumlah Kemasan/Bungkus/Kaleng)</label>
+                        <input type="number" id="form-pakan-stok" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" value="0">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Harga Beli / Modal (Rp)</label>
+                            <input type="number" id="form-pakan-harga-beli" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="180000">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Harga Jual Retail (Rp)</label>
+                            <input type="number" id="form-pakan-harga-jual" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="230000">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">Batas Minimum Peringatan (Kemasan)</label>
+                        <input type="number" id="form-pakan-minimum" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" value="2">
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex space-x-2">
+                <button onclick="closeModalPakan()" class="w-1/2 bg-white border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100">Batal</button>
+                <button onclick="savePakan()" class="w-1/2 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl text-sm font-bold shadow-md">Simpan Pakan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL KUSTOM: PILIHAN OUTFLOW PAKAN ================= -->
+    <div id="modal-pakan-out" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl p-6 border border-slate-100">
+            <div class="text-center mb-5">
+                <span class="text-5xl block mb-2">📦</span>
+                <h3 class="font-extrabold text-xl text-slate-800" id="pakan-out-title">Gunakan / Jual Bubur</h3>
+                <p class="text-xs text-slate-500 mt-1" id="pakan-out-desc">-</p>
+                <p class="text-sm font-bold text-slate-700 mt-3 bg-orange-50 p-2 rounded-xl">Stok akan dikurangi persis 1 kemasan.</p>
+            </div>
+            <div class="space-y-3">
+                <button onclick="eksekusiKurangPakan(true)" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-2xl text-sm font-bold transition flex justify-between items-center shadow-md shadow-emerald-50">
+                    <span>💵 Terjual ke Pelanggan</span>
+                    <span id="pakan-out-harga-jual">Rp 0</span>
+                </button>
+                <button onclick="eksekusiKurangPakan(false)" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-3 px-4 rounded-2xl text-sm font-bold transition flex justify-between items-center">
+                    <span>🥄 Dipakai Sendiri (Meloloh)</span>
+                    <span class="text-xs text-slate-300">Kas Tetap</span>
+                </button>
+                <button onclick="closeModalPakanOut()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-2xl text-sm font-semibold transition">
+                    Batal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CAMPUR / RACIK PAKAN BARU ================= -->
+    <div id="modal-campur-pakan" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl transition duration-300">
+            <div class="bg-emerald-600 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg">🧪 Racik / Campur Bubur</h3>
+                <button onclick="closeModalCampurPakan()" class="text-white hover:text-emerald-200 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-5 max-h-[400px] overflow-y-auto">
+                <div class="space-y-4 text-slate-700">
+                    <p class="text-[11px] text-slate-500 leading-normal">Pilih pakan kulakan asal yang ingin Anda campur (bisa 2 bahan atau lebih). Pengurangan stok bahan kulakan akan dipotong secara akurat sesuai jumlah kemasan yang Anda tentukan di menu input di bawah.</p>
+                    
+                    <div id="campur-bahan-list" class="space-y-3"></div>
+
+                    <button type="button" onclick="tambahBarisBahan()" class="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 font-extrabold text-xs rounded-xl border border-dashed border-slate-300 transition duration-150">
+                        ➕ Tambah Jenis Bubur Campuran
+                    </button>
+
+                    <div class="pt-4 border-t border-slate-100 space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Nama Racikan Campuran Baru</label>
+                            <input type="text" id="form-campur-nama-baru" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="Contoh: Racikan Super Jhon Falk">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Harga Jual Retail per Bungkus (Rp)</label>
+                                <input type="number" id="form-campur-harga-jual" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" placeholder="250000">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Batas Minimum (Bungkus)</label>
+                                <input type="number" id="form-campur-minimum" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm" value="2">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex space-x-2">
+                <button onclick="closeModalCampurPakan()" class="w-1/2 bg-white border border-slate-200 text-slate-600 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-100">Batal</button>
+                <button onclick="saveCampurPakan()" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow-md">🧪 Buat Campuran</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KOTAK KONFIRMASI KUSTOM -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl p-6 border border-slate-100">
+            <div class="text-center">
+                <span class="text-5xl block mb-3" id="confirm-icon">⚠️</span>
+                <h3 class="font-extrabold text-xl text-slate-800" id="confirm-title">Konfirmasi</h3>
+                <p class="text-sm text-slate-500 mt-2 px-2 leading-relaxed" id="confirm-message">Apakah Anda yakin?</p>
+            </div>
+            <div class="flex space-x-3 mt-6">
+                <button id="btn-confirm-cancel" class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-2xl text-sm font-bold transition duration-150">Batal</button>
+                <button id="btn-confirm-ok" class="w-1/2 bg-red-600 hover:bg-red-700 text-white py-3 rounded-2xl text-sm font-bold transition duration-150 shadow-md shadow-red-100">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center space-x-2 text-sm font-bold transition duration-300 opacity-0 pointer-events-none">
+        <span id="toast-icon">✅</span>
+        <span id="toast-text">Berhasil!</span>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bg-white border-t border-slate-100 fixed bottom-0 left-0 right-0 z-40 shadow-lg">
+        <div class="max-w-md mx-auto px-6 py-2 flex justify-between items-center text-slate-400">
+            <button onclick="switchTab('dashboard')" id="btn-nav-dashboard" class="bottom-nav-item active flex flex-col items-center flex-1 py-1 transition duration-200">
+                <span class="text-xl">📊</span>
+                <span class="text-[10px] font-bold mt-1">Dashboard</span>
+            </button>
+            <button onclick="switchTab('burung')" id="btn-nav-burung" class="bottom-nav-item flex flex-col items-center flex-1 py-1 transition duration-200">
+                <span class="text-xl">🦜</span>
+                <span class="text-[10px] font-bold mt-1">Burung</span>
+            </button>
+            <button onclick="switchTab('pakan')" id="btn-nav-pakan" class="bottom-nav-item flex flex-col items-center flex-1 py-1 transition duration-200">
+                <span class="text-xl">📦</span>
+                <span class="text-[10px] font-bold mt-1">Pakan</span>
+            </button>
+            <button onclick="switchTab('keuangan')" id="btn-nav-keuangan" class="bottom-nav-item flex flex-col items-center flex-1 py-1 transition duration-200">
+                <span class="text-xl">💰</span>
+                <span class="text-[10px] font-bold mt-1">Keuangan</span>
+            </button>
+            <button onclick="switchTab('setting')" id="btn-nav-setting" class="bottom-nav-item flex flex-col items-center flex-1 py-1 transition duration-200">
+                <span class="text-xl">⚙️</span>
+                <span class="text-[10px] font-bold mt-1">Data</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // --- 1. STATE MANAGEMENT ---
+        const DEFAULT_STATE = { burung: [], pakan: [], transaksi: [], tagihan: [] };
+        let state = JSON.parse(localStorage.getItem('umkm_parrot_state')) || DEFAULT_STATE;
+        const INDO_MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+        if (!state.burung) state.burung = [];
+        if (!state.pakan || !Array.isArray(state.pakan)) state.pakan = [];
+        if (!state.transaksi) state.transaksi = [];
+        if (!state.tagihan) state.tagihan = [];
+
+        function saveToStorage() {
+            localStorage.setItem('umkm_parrot_state', JSON.stringify(state));
+            populatePeriodDropdown(); 
+            updateDashboard();
+        }
+
+        // --- CUSTOM CONFIRM MODAL ---
+        let confirmCallback = null;
+        function customConfirm(title, message, icon, onConfirm) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = message;
+            document.getElementById('confirm-icon').innerText = icon || "⚠️";
+            document.getElementById('modal-confirm').classList.remove('hidden');
+            confirmCallback = onConfirm;
+        }
+        function closeConfirmModal() { document.getElementById('modal-confirm').classList.add('hidden'); confirmCallback = null; }
+        document.getElementById('btn-confirm-cancel').onclick = closeConfirmModal;
+        document.getElementById('btn-confirm-ok').onclick = function() { if (confirmCallback) confirmCallback(); closeConfirmModal(); };
+
+        // --- TOAST ---
+        function showToast(text, isError = false) {
+            const toast = document.getElementById('toast-box');
+            document.getElementById('toast-icon').innerText = isError ? "⚠️" : "✅";
+            document.getElementById('toast-text').innerText = text;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => { toast.classList.add('opacity-0', 'pointer-events-none'); }, 2500);
+        }
+
+        function generateId(prefix, array) {
+            if (array.length === 0) return `${prefix}-001`;
+            const ids = array.map(i => { const num = parseInt(i.id.replace(`${prefix}-`, "")); return isNaN(num) ? 0 : num; });
+            const maxId = Math.max(...ids, 0);
+            return `${prefix}-${String(maxId + 1).padStart(3, '0')}`;
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.bottom-nav-item').forEach(i => i.classList.remove('active'));
+
+            document.getElementById('content-' + tabId).classList.add('active');
+            document.getElementById('btn-nav-' + tabId).classList.add('active');
+
+            if(tabId === 'dashboard') { populatePeriodDropdown(); updateDashboard(); }
+            else if (tabId === 'burung') renderBurungList();
+            else if (tabId === 'pakan') renderPakanList();
+            else if (tabId === 'keuangan') { renderTransaksiList(); renderTagihanList(); }
+        }
+
+        function switchSubTabKeuangan(tipe) {
+            const btnKas = document.getElementById('subtab-kas'); const btnTagihan = document.getElementById('subtab-tagihan');
+            const panelKas = document.getElementById('panel-keuangan-kas'); const panelTagihan = document.getElementById('panel-keuangan-tagihan');
+            if (tipe === 'kas') {
+                btnKas.className = "sub-tab-btn active flex-1 py-2 rounded-lg transition-colors text-white border border-transparent";
+                btnTagihan.className = "sub-tab-btn flex-1 py-2 rounded-lg transition-colors text-slate-500 border border-transparent";
+                panelKas.classList.remove('hidden'); panelTagihan.classList.add('hidden');
+            } else {
+                btnTagihan.className = "sub-tab-btn active flex-1 py-2 rounded-lg transition-colors text-white border border-transparent";
+                btnKas.className = "sub-tab-btn flex-1 py-2 rounded-lg transition-colors text-slate-500 border border-transparent";
+                panelTagihan.classList.remove('hidden'); panelKas.classList.add('hidden');
+            }
+        }
+
+        // --- SISTEM DINAMIS PERIODE BULANAN ---
+        function populatePeriodDropdown() {
+            const select = document.getElementById('dashboard-period');
+            if (!select) return;
+            
+            const currentMonth = new Date().toISOString().substring(0, 7); 
+            let selectedValue = select.getAttribute('data-selected') || currentMonth; 
+
+            const uniqueMonths = new Set();
+            uniqueMonths.add(currentMonth); 
+
+            state.transaksi.forEach(t => { if (t.tanggal && t.tanggal.length >= 7) uniqueMonths.add(t.tanggal.substring(0, 7)); });
+            state.burung.forEach(b => {
+                if (b.tanggal && b.tanggal.length >= 7) uniqueMonths.add(b.tanggal.substring(0, 7));
+                if (b.tglUpdate && b.tglUpdate.length >= 7) uniqueMonths.add(b.tglUpdate.substring(0, 7));
+            });
+
+            const sortedMonths = Array.from(uniqueMonths).sort((a, b) => b.localeCompare(a));
+            let html = '<option value="all">Semua Waktu</option>';
+            sortedMonths.forEach(m => {
+                const [year, monthNum] = m.split("-");
+                const monthName = INDO_MONTHS[parseInt(monthNum, 10) - 1];
+                html += `<option value="${m}">${monthName} ${year}</option>`;
+            });
+
+            select.innerHTML = html;
+            select.value = selectedValue; 
+        }
+
+        function handlePeriodChange(val) {
+            const select = document.getElementById('dashboard-period');
+            if (select) select.setAttribute('data-selected', val);
+            updateDashboard();
+        }
+
+        // --- STREAMING_CHUNK:Dashboard Logic & Charting ---
+        let cashflowChart = null, inventoryChart = null;
+
+        function initCharts() {
+            const ctxCash = document.getElementById('dashCashflowChart').getContext('2d');
+            cashflowChart = new Chart(ctxCash, {
+                type: 'bar',
+                data: { labels: ['Pemasukan', 'Pengeluaran'], datasets: [{ data: [0, 0], backgroundColor: ['#27AE60', '#E74C3C'], borderRadius: 10 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+            const ctxInv = document.getElementById('dashInventoryChart').getContext('2d');
+            inventoryChart = new Chart(ctxInv, {
+                type: 'doughnut',
+                data: { labels: ['Tersedia', 'Terjual', 'Mati'], datasets: [{ data: [0, 0, 0], backgroundColor: ['#3498DB', '#2ECC71', '#2C3E50'], borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function updateDashboard() {
+            const currentMonth = new Date().toISOString().substring(0, 7);
+            const selectEl = document.getElementById('dashboard-period');
+            const selectedPeriod = selectEl ? selectEl.value : currentMonth;
+
+            let saldoFisikMasuk = 0, saldoFisikKeluar = 0;
+            state.transaksi.forEach(t => {
+                if (t.tipe === 'Pemasukan' || t.tipe === 'Sampingan') saldoFisikMasuk += Number(t.nominal);
+                if (t.tipe === 'Pengeluaran') saldoFisikKeluar += Number(t.nominal);
+            });
+            document.getElementById('kpi-saldo').innerText = 'Rp ' + (saldoFisikMasuk - saldoFisikKeluar).toLocaleString('id-ID');
+
+            let filterMasuk = 0, filterKeluar = 0;
+            state.transaksi.forEach(t => {
+                const matchesPeriod = (selectedPeriod === 'all' || t.tanggal.startsWith(selectedPeriod));
+                if (matchesPeriod) {
+                    if (t.tipe === 'Pemasukan' || t.tipe === 'Sampingan') filterMasuk += Number(t.nominal);
+                    if (t.tipe === 'Pengeluaran') filterKeluar += Number(t.nominal);
+                }
+            });
+            document.getElementById('kpi-masuk').innerText = 'Rp ' + filterMasuk.toLocaleString('id-ID');
+            document.getElementById('kpi-keluar').innerText = 'Rp ' + filterKeluar.toLocaleString('id-ID');
+
+            let totalPiutang = 0, totalHutang = 0;
+            state.tagihan.forEach(t => {
+                if (t.sisa > 0) {
+                    if (t.tipe === 'Piutang') totalPiutang += t.sisa;
+                    if (t.tipe === 'Hutang') totalHutang += t.sisa;
+                }
+            });
+            document.getElementById('kpi-piutang').innerText = 'Rp ' + totalPiutang.toLocaleString('id-ID');
+            document.getElementById('kpi-hutang').innerText = 'Rp ' + totalHutang.toLocaleString('id-ID');
+
+            let totalMakelaran = 0, totalTransport = 0;
+            state.transaksi.forEach(t => {
+                const matchesPeriod = (selectedPeriod === 'all' || t.tanggal.startsWith(selectedPeriod));
+                if (matchesPeriod && t.tipe === 'Sampingan') {
+                    if (t.kategori === 'Uang Transport') {
+                        totalTransport += Number(t.nominal || 0);
+                    } else {
+                        totalMakelaran += Number(t.nominal || 0);
+                    }
+                }
+            });
+            const kpiMakelaran = document.getElementById('kpi-makelaran');
+            const kpiTransport = document.getElementById('kpi-transport');
+            if(kpiMakelaran) kpiMakelaran.innerText = 'Rp ' + totalMakelaran.toLocaleString('id-ID');
+            if(kpiTransport) kpiTransport.innerText = 'Rp ' + totalTransport.toLocaleString('id-ID');
+
+            let labaKotorBurung = 0, rugiBurungMati = 0;
+            let countTersedia = 0, countTerjual = 0, countMati = 0;
+
+            state.burung.forEach(b => {
+                if (b.status === 'Tersedia') countTersedia++;
+                const dateToCheck = b.tglUpdate || b.tanggal;
+                const matchesPeriod = (selectedPeriod === 'all' || dateToCheck.startsWith(selectedPeriod));
+
+                if (b.status === 'Terjual') {
+                    if (matchesPeriod) { countTerjual++; if (b.jual && b.modal) labaKotorBurung += (Number(b.jual) - Number(b.modal)); }
+                    else if (selectedPeriod === 'all') countTerjual++;
+                }
+
+                if (b.status === 'Mati' || b.status === 'Minus') {
+                    if (matchesPeriod) { countMati++; rugiBurungMati += Number(b.modal); }
+                    else if (selectedPeriod === 'all') countMati++;
+                }
+            });
+
+            let labaPakanPeriodik = 0;
+            state.transaksi.forEach(t => {
+                const matchesPeriod = (selectedPeriod === 'all' || t.tanggal.startsWith(selectedPeriod));
+                if (matchesPeriod && t.kategori === "Jual Pakan") {
+                    const p = state.pakan.find(p => t.keterangan.includes(p.nama));
+                    if (p) labaPakanPeriodik += (p.hargaJual - p.hargaBeli);
+                }
+            });
+
+            document.getElementById('kpi-laba').innerText = 'Rp ' + labaKotorBurung.toLocaleString('id-ID');
+            document.getElementById('kpi-laba-pakan').innerText = 'Rp ' + labaPakanPeriodik.toLocaleString('id-ID');
+            document.getElementById('kpi-rugi').innerText = 'Rp ' + rugiBurungMati.toLocaleString('id-ID');
+
+            if (cashflowChart) { cashflowChart.data.datasets[0].data = [filterMasuk, filterKeluar]; cashflowChart.update(); }
+            if (inventoryChart) { inventoryChart.data.datasets[0].data = [countTersedia, countTerjual, countMati]; inventoryChart.update(); }
+        }
+
+        // --- STREAMING_CHUNK:Burung Inventory Logic ---
+        let currentBirdFilter = 'Semua', searchQueryBurung = "", sortByBurung = "id-desc";
+
+        function checkJenisLainnya() { document.getElementById('form-jenis-lainnya-container').classList.toggle('hidden', document.getElementById('form-burung-jenis').value !== 'Lainnya'); }
+        function toggleMetodeBeli() { document.getElementById('form-dp-beli-container').classList.toggle('hidden', document.getElementById('form-burung-metode-beli').value === 'Lunas'); }
+        function toggleFormHargaJual() {
+            const isTerjual = document.getElementById('form-burung-status').value === 'Terjual';
+            document.getElementById('form-harga-jual-container').classList.toggle('hidden', !isTerjual);
+            if(isTerjual) toggleMetodeJual();
+        }
+        function toggleMetodeJual() { document.getElementById('form-dp-jual-container').classList.toggle('hidden', document.getElementById('form-burung-metode-jual').value === 'Lunas'); }
+        function handleSearchBurung(val) { searchQueryBurung = val.trim().toLowerCase(); renderBurungList(); }
+        function handleSortBurung(val) { sortByBurung = val; renderBurungList(); }
+        function filterBurung(status) {
+            currentBirdFilter = status;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.className = "filter-btn bg-white text-slate-600 text-xs font-semibold px-3.5 py-1.5 rounded-full border border-slate-100 whitespace-nowrap");
+            document.getElementById('filter-' + (status==='Semua'?'all':status.toLowerCase())).className = "filter-btn bg-orange-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap";
+            renderBurungList();
+        }
+
+        function renderBurungList() {
+            const container = document.getElementById('list-burung-container'); container.innerHTML = '';
+            let filtered = state.burung.filter(b => currentBirdFilter === 'Semua' || b.status === currentBirdFilter);
+            if (searchQueryBurung) filtered = filtered.filter(b => b.id.toLowerCase().includes(searchQueryBurung) || b.jenis.toLowerCase().includes(searchQueryBurung) || (b.kondisi && b.kondisi.toLowerCase().includes(searchQueryBurung)));
+
+            filtered.sort((a, b) => {
+                if (sortByBurung === 'id-asc') return a.id.localeCompare(b.id);
+                if (sortByBurung === 'id-desc') return b.id.localeCompare(a.id);
+                if (sortByBurung === 'abjad-asc') return a.jenis.localeCompare(b.jenis);
+                if (sortByBurung === 'abjad-desc') return b.jenis.localeCompare(a.jenis);
+                if (sortByBurung === 'harga-asc') return Number(a.modal||0) - Number(b.modal||0);
+                if (sortByBurung === 'harga-desc') return Number(b.modal||0) - Number(a.modal||0);
+                return 0;
+            });
+
+            if(filtered.length === 0) { container.innerHTML = `<p class="text-center text-sm text-slate-400 py-6">Tidak ada data burung yang cocok.</p>`; return; }
+
+            filtered.forEach(b => {
+                let badgeColor = b.status==='Terjual' ? "bg-green-100 text-green-800" : b.status==='Mati' ? "bg-slate-800 text-white" : b.status==='Minus' ? "bg-red-100 text-red-800" : "bg-sky-100 text-sky-800";
+                container.innerHTML += `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center space-x-2"><span class="font-extrabold text-slate-800">${b.id}</span><span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeColor}">${b.status}</span></div>
+                            <h4 class="font-bold text-sm text-slate-600 mt-1">${b.jenis}</h4>
+                            <div class="text-xs text-slate-400 mt-2 space-y-0.5">
+                                <p>💰 Modal: <strong class="text-slate-600">Rp ${Number(b.modal).toLocaleString('id-ID')}</strong></p>
+                                ${b.jual ? `<p>💸 Jual: <strong class="text-green-600">Rp ${Number(b.jual).toLocaleString('id-ID')}</strong></p>` : ''}
+                                ${b.kondisi ? `<p>📝 ${b.kondisi}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex flex-col space-y-2 text-right">
+                            <span class="text-[10px] text-slate-400 font-bold">${b.tanggal}</span>
+                            <div class="flex space-x-1 mt-2">
+                                <button onclick="editBurung('${b.id}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1.5 rounded-lg font-bold">Edit</button>
+                                <button onclick="hapusBurung('${b.id}')" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1.5 rounded-lg font-bold">Hapus</button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function openModalBurung() {
+            document.getElementById('modal-burung-title').innerText = "Tambah Burung Baru";
+            document.getElementById('form-burung-id').value = generateId("BRG", state.burung); document.getElementById('form-burung-id').disabled = false;
+            document.getElementById('form-burung-id-edit').value = ""; document.getElementById('form-burung-jumlah-container').classList.remove('hidden');
+            document.getElementById('form-burung-jumlah').value = "1"; document.getElementById('form-burung-jenis').value = "Sun Conure"; checkJenisLainnya();
+            document.getElementById('form-burung-modal').value = ""; document.getElementById('form-burung-kondisi').value = "";
+            document.getElementById('form-burung-status').value = "Tersedia"; toggleFormHargaJual(); document.getElementById('form-burung-jual').value = "";
+            document.getElementById('form-burung-metode-beli').value = "Lunas"; toggleMetodeBeli(); document.getElementById('form-burung-dp-beli').value = "";
+            document.getElementById('form-burung-metode-jual').value = "Lunas"; toggleMetodeJual(); document.getElementById('form-burung-dp-jual').value = "";
+            document.getElementById('modal-burung').classList.remove('hidden');
+        }
+
+        function closeModalBurung() { document.getElementById('modal-burung').classList.add('hidden'); }
+
+        function saveBurung() {
+            const isEdit = document.getElementById('form-burung-id-edit').value !== "";
+            const selectJenis = document.getElementById('form-burung-jenis').value;
+            const jenis = selectJenis === 'Lainnya' ? (document.getElementById('form-burung-jenis-lainnya').value.trim() || "Burung Lainnya") : selectJenis;
+            const modal = Number(document.getElementById('form-burung-modal').value);
+            const kondisi = document.getElementById('form-burung-kondisi').value;
+            const status = document.getElementById('form-burung-status').value;
+            const jual = Number(document.getElementById('form-burung-jual').value) || null;
+            if(!modal) { showToast("Harga Modal wajib diisi!", true); return; }
+            const today = new Date().toISOString().split('T')[0];
+
+            const mBeli = document.getElementById('form-burung-metode-beli').value; const dpBeli = Number(document.getElementById('form-burung-dp-beli').value) || 0; const tempoBeli = document.getElementById('form-burung-tempo-beli').value || "-";
+            const mJual = document.getElementById('form-burung-metode-jual').value; const dpJual = Number(document.getElementById('form-burung-dp-jual').value) || 0; const tempoJual = document.getElementById('form-burung-tempo-jual').value || "-";
+
+            if(isEdit) {
+                const id = document.getElementById('form-burung-id').value.trim();
+                const index = state.burung.findIndex(b => b.id === id);
+                if (index !== -1) {
+                    const oldStatus = state.burung[index].status;
+                    state.burung[index] = { id, tanggal: state.burung[index].tanggal, jenis, modal, jual, status, kondisi, tglUpdate: today };
+                    if(status === 'Terjual' && oldStatus !== 'Terjual' && jual) {
+                        if (mJual === 'Lunas') { state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pemasukan", kategori: "Jual Burung", nominal: jual, keterangan: `Penjualan lunas ${jenis} (${id})` }); }
+                        else {
+                            state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pemasukan", kategori: "Jual Burung", nominal: dpJual, keterangan: `Terima DP Penjualan ${jenis} (${id})` });
+                            state.tagihan.push({ id: generateId("TGH", state.tagihan), tanggal: today, tipe: "Piutang", referensi: id, deskripsi: `Sisa bayar jual ${jenis} (${id})`, total: jual, dibayar: dpJual, sisa: jual - dpJual, jatuhTempo: tempoJual, status: "Belum Lunas" });
+                        }
+                    }
+                }
+                showToast("Berhasil update data burung!");
+            } else {
+                const jumlah = Number(document.getElementById('form-burung-jumlah').value) || 1;
+                const totalModal = modal * jumlah;
+                if (mBeli === 'Lunas') { state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pengeluaran", kategori: "Beli Burung", nominal: totalModal, keterangan: `Pembelian lunas ${jumlah} ekor ${jenis}` }); }
+                else {
+                    state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pengeluaran", kategori: "Beli Burung", nominal: dpBeli, keterangan: `Bayar DP Kulakan ${jumlah} ekor ${jenis}` });
+                    state.tagihan.push({ id: generateId("TGH", state.tagihan), tanggal: today, tipe: "Hutang", referensi: "Bulk", deskripsi: `Sisa hutang beli ${jumlah} ekor ${jenis}`, total: totalModal, dibayar: dpBeli, sisa: totalModal - dpBeli, jatuhTempo: tempoBeli, status: "Belum Lunas" });
+                }
+                for (let i = 0; i < jumlah; i++) { const id = generateId("BRG", state.burung); state.burung.push({ id, tanggal: today, jenis, modal, jual, status, kondisi, tglUpdate: today }); }
+                if(status === 'Terjual' && jual) {
+                    const totalJual = jual * jumlah;
+                    if (mJual === 'Lunas') { state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pemasukan", kategori: "Jual Burung", nominal: totalJual, keterangan: `Penjualan instan lunas ${jumlah} ekor ${jenis}` }); }
+                    else {
+                        state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pemasukan", kategori: "Jual Burung", nominal: dpJual, keterangan: `Terima DP Penjualan instan ${jumlah} ekor ${jenis}` });
+                        state.tagihan.push({ id: generateId("TGH", state.tagihan), tanggal: today, tipe: "Piutang", referensi: "Bulk", deskripsi: `Sisa bayar jual ${jumlah} ekor ${jenis}`, total: totalJual, dibayar: dpJual, sisa: totalJual - dpJual, jatuhTempo: tempoJual, status: "Belum Lunas" });
+                    }
+                }
+                showToast(`Berhasil menyimpan ${jumlah} ekor burung!`);
+            }
+            saveToStorage(); closeModalBurung(); renderBurungList();
+        }
+
+        function editBurung(id) {
+            const b = state.burung.find(bird => bird.id === id);
+            if(!b) return;
+            document.getElementById('modal-burung-title').innerText = "Edit Data Burung"; document.getElementById('form-burung-id').value = b.id; document.getElementById('form-burung-id').disabled = true; document.getElementById('form-burung-id-edit').value = b.id;
+            if (["Sun Conure", "Falk (Cockatiel)", "Monk Parakeet", "Parkit", "Lovebird"].includes(b.jenis)) { document.getElementById('form-burung-jenis').value = b.jenis; document.getElementById('form-burung-jenis-lainnya').value = ""; } else { document.getElementById('form-burung-jenis').value = "Lainnya"; document.getElementById('form-burung-jenis-lainnya').value = b.jenis; }
+            checkJenisLainnya(); document.getElementById('form-burung-modal').value = b.modal; document.getElementById('form-burung-kondisi').value = b.kondisi || ""; document.getElementById('form-burung-status').value = b.status; toggleFormHargaJual(); document.getElementById('form-burung-jual').value = b.jual || "";
+            document.getElementById('form-burung-jumlah-container').classList.add('hidden'); document.getElementById('form-burung-metode-beli').value = "Lunas"; toggleMetodeBeli(); document.getElementById('form-burung-metode-jual').value = "Lunas"; toggleMetodeJual();
+            document.getElementById('modal-burung').classList.remove('hidden');
+        }
+
+        function hapusBurung(id) {
+            customConfirm("Hapus Data Burung", `Hapus data burung ${id}? Transaksi kas terkait otomatis dibatalkan.`, "🦜", function() {
+                state.transaksi = state.transaksi.filter(t => !t.keterangan.includes(`(${id})`));
+                state.burung = state.burung.filter(b => b.id !== id);
+                showToast("Burung dihapus!"); saveToStorage(); renderBurungList();
+            });
+        }
+
+        // --- STREAMING_CHUNK:Pakan/Food Inventory Logic ---
+        function renderPakanList() {
+            const container = document.getElementById('list-pakan-container'); container.innerHTML = '';
+            if(!state.pakan || state.pakan.length === 0) { container.innerHTML = `<div class="text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-slate-200"><span class="text-4xl">📦</span><h3 class="mt-2 text-sm font-bold text-slate-800">Belum ada jenis bubur</h3></div>`; return; }
+            state.pakan.forEach(p => {
+                const sisa = p.masuk - p.keluar; const limitWarning = sisa <= p.minimum; const tombolBeliLabel = p.isCampuran ? "🧪 Racik +1" : "➕1 Kulakan";
+                container.innerHTML += `
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border ${limitWarning ? 'border-red-200' : 'border-slate-100'} transition duration-200">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <span class="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-md">${p.id}</span>
+                                ${p.isCampuran ? `<span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-md ml-1">🧪 Campuran</span>` : `<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-md ml-1">📦 Kulakan</span>`}
+                                <h4 class="font-extrabold text-base text-slate-800 mt-1">${p.nama}</h4>
+                                <div class="flex space-x-2 mt-1 text-[11px] text-slate-500">
+                                    <span>Beli: <strong>Rp ${(p.hargaBeli||0).toLocaleString('id-ID')}</strong></span><span class="text-slate-300">|</span><span>Jual: <strong>Rp ${(p.hargaJual||0).toLocaleString('id-ID')}</strong></span>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end space-y-1">
+                                <span class="text-xs font-black px-2.5 py-1 rounded-full ${limitWarning ? 'bg-red-100 text-red-700 animate-pulse' : 'bg-emerald-100 text-emerald-700'}">${limitWarning ? '⚠️ BUTUH STOK' : '✅ AMAN'}</span>
+                                <div class="flex space-x-2 mt-2"><button onclick="editPakan('${p.id}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-bold">Edit</button><button onclick="hapusPakan('${p.id}')" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg font-bold">Hapus</button></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl text-center text-xs mb-4">
+                            <div><p class="text-slate-400">Total Masuk</p><p class="font-extrabold text-slate-700 mt-0.5">${p.masuk} pcs</p></div>
+                            <div><p class="text-slate-400">Total Keluar</p><p class="font-extrabold text-slate-700 mt-0.5">${p.keluar} pcs</p></div>
+                            <div><p class="font-extrabold ${limitWarning?'text-red-600':'text-slate-800'}">Sisa Stok</p><p class="font-black text-sm ${limitWarning?'text-red-600':'text-slate-800'} mt-0.5">${sisa} pcs</p></div>
+                        </div>
+                        <div class="flex justify-between items-center space-x-2">
+                            <button onclick="kurangiPakan('${p.id}')" class="flex-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold py-2 rounded-lg transition">- Jual/Gunakan</button>
+                            <button onclick="tambahPakan('${p.id}')" class="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold py-2 rounded-lg transition">${tombolBeliLabel}</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function openModalPakan() {
+            document.getElementById('modal-pakan-title').innerText = "Tambah Jenis Bubur Baru"; document.getElementById('form-pakan-id-edit').value = ""; document.getElementById('form-pakan-nama').value = ""; document.getElementById('form-pakan-stok').value = "0"; document.getElementById('form-pakan-harga-beli').value = ""; document.getElementById('form-pakan-harga-jual').value = ""; document.getElementById('form-pakan-minimum').value = "2"; 
+            document.getElementById('form-pakan-stok-container').classList.remove('hidden'); document.getElementById('modal-pakan').classList.remove('hidden');
+        }
+
+        function editPakan(id) {
+            const p = state.pakan.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('modal-pakan-title').innerText = "Edit Pengaturan Bubur"; document.getElementById('form-pakan-id-edit').value = p.id; document.getElementById('form-pakan-nama').value = p.nama; document.getElementById('form-pakan-harga-beli').value = p.hargaBeli || 0; document.getElementById('form-pakan-harga-jual').value = p.hargaJual || 0; document.getElementById('form-pakan-minimum').value = p.minimum || 2; 
+            document.getElementById('form-pakan-stok-container').classList.add('hidden'); document.getElementById('modal-pakan').classList.remove('hidden');
+        }
+
+        function closeModalPakan() { document.getElementById('modal-pakan').classList.add('hidden'); }
+        
+        function savePakan() {
+            const idEdit = document.getElementById('form-pakan-id-edit').value; const nama = document.getElementById('form-pakan-nama').value.trim(); const hargaBeli = Number(document.getElementById('form-pakan-harga-beli').value) || 0; const hargaJual = Number(document.getElementById('form-pakan-harga-jual').value) || 0; const minimum = Number(document.getElementById('form-pakan-minimum').value) || 2; 
+            if(!nama) { showToast("Nama pakan wajib diisi!", true); return; }
+
+            if (idEdit) { const p = state.pakan.find(item => item.id === idEdit); if (p) { p.nama = nama; p.hargaBeli = hargaBeli; p.hargaJual = hargaJual; p.minimum = minimum; showToast("Pengaturan bubur diperbarui!"); } } 
+            else {
+                const inputStokVal = Number(document.getElementById('form-pakan-stok').value) || 0; 
+                state.pakan.push({ id: generateId("PKN", state.pakan), nama, masuk: inputStokVal, keluar: 0, minimum, hargaBeli, hargaJual, isCampuran: false, komposisi: [] });
+                if (inputStokVal > 0 && hargaBeli > 0) { state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: new Date().toISOString().split('T')[0], tipe: "Pengeluaran", kategori: "Beli Pakan", nominal: hargaBeli * inputStokVal, keterangan: `Pembelian stok awal ${inputStokVal} pcs bubur ${nama}` }); }
+                showToast("Pakan baru disimpan!"); 
+            }
+            saveToStorage(); closeModalPakan(); renderPakanList();
+        }
+
+        function tambahPakan(id) {
+            const item = state.pakan.find(p => p.id === id);
+            if(item) {
+                const today = new Date().toISOString().split('T')[0];
+                if (item.isCampuran && item.komposisi && item.komposisi.length > 0) {
+                    let bahanKurang = false; let namaBahanKurang = "";
+                    for (let comp of item.komposisi) { const bahan = state.pakan.find(p => p.id === comp.idBahan); const sisaBahan = bahan ? (bahan.masuk - bahan.keluar) : 0; const qtyDibutuhkan = comp.qtyPerUnit || 1; if (!bahan || sisaBahan < qtyDibutuhkan) { bahanKurang = true; namaBahanKurang = bahan ? bahan.nama : "Bahan Terhapus"; break; } }
+                    if (bahanKurang) { showToast(`Stok bahan "${namaBahanKurang}" kurang untuk meracik!`, true); return; }
+                    item.komposisi.forEach(comp => { const bahan = state.pakan.find(p => p.id === comp.idBahan); if (bahan) bahan.keluar += (comp.qtyPerUnit || 1); });
+                    let totalPcsDihasilkan = 0; item.komposisi.forEach(comp => { totalPcsDihasilkan += (comp.qtyPerUnit || 1); });
+                    item.masuk += totalPcsDihasilkan; showToast(`Berhasil meracik pakan campuran!`);
+                } else {
+                    item.masuk += 1;
+                    if (item.hargaBeli > 0) { state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pengeluaran", kategori: "Beli Pakan", nominal: item.hargaBeli, keterangan: `Kulakan 1 pcs bubur ${item.nama}` }); }
+                    showToast("Stok masuk & pengeluaran kas dicatat!");
+                }
+                saveToStorage(); renderPakanList();
+            }
+        }
+
+        function kurangiPakan(id) {
+            const item = state.pakan.find(p => p.id === id);
+            if(item) {
+                if((item.masuk - item.keluar) <= 0) { showToast("Stok habis!", true); return; }
+                activePakanActionId = id; document.getElementById('pakan-out-desc').innerText = `${item.nama} (Sisa: ${item.masuk - item.keluar} pcs)`; document.getElementById('pakan-out-harga-jual').innerText = "Rp " + Number(item.hargaJual || 0).toLocaleString('id-ID'); document.getElementById('modal-pakan-out').classList.remove('hidden');
+            }
+        }
+
+        function closeModalPakanOut() { document.getElementById('modal-pakan-out').classList.add('hidden'); activePakanActionId = null; }
+        
+        function eksekusiKurangPakan(isTerjual) {
+            if (!activePakanActionId) return; const item = state.pakan.find(p => p.id === activePakanActionId); if (!item) return;
+            item.keluar += 1; const today = new Date().toISOString().split('T')[0];
+            if (isTerjual) {
+                if (item.hargaJual > 0) { state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: today, tipe: "Pemasukan", kategori: "Jual Pakan", nominal: item.hargaJual, keterangan: `Penjualan 1 pcs ${item.nama}` }); showToast(`Bubur terjual! Pemasukan Rp ${item.hargaJual.toLocaleString('id-ID')} dicatat.`); } 
+                else { showToast("Pakan berhasil dikurangi (Harga jual Rp 0)."); }
+            } else { showToast(`Stok berkurang 1 pcs untuk meloloh sendiri.`); }
+            saveToStorage(); renderPakanList(); closeModalPakanOut();
+        }
+
+        function hapusPakan(id) {
+            const item = state.pakan.find(p => p.id === id); if (!item) return;
+            customConfirm("Hapus Jenis Pakan", `Hapus pakan "${item.nama}" permanen?`, "📦", function() { state.pakan = state.pakan.filter(p => p.id !== id); showToast("Jenis pakan berhasil dihapus!"); saveToStorage(); renderPakanList(); });
+        }
+
+        function tambahBarisBahan(selectedId = "", qty = 1) {
+            const container = document.getElementById('campur-bahan-list'); const rowId = 'campur-row-' + Date.now() + Math.random().toString(36).substr(2, 5);
+            let optionsHtml = '<option value="">-- Pilih Bubur --</option>';
+            state.pakan.forEach(p => { const sisa = p.masuk - p.keluar; if (sisa > 0) { optionsHtml += `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${p.nama} (Sisa: ${sisa} pcs)</option>`; } });
+            const rowDiv = document.createElement('div'); rowDiv.id = rowId; rowDiv.className = "bg-slate-50 p-3 rounded-xl border border-slate-200 relative flex flex-col space-y-2";
+            rowDiv.innerHTML = `
+                <div class="flex justify-between items-center"><span class="text-xs font-black text-slate-600">Bahan Campuran</span><button type="button" onclick="hapusBarisBahan('${rowId}')" class="text-red-500 hover:text-red-700 text-xs font-bold">Hapus</button></div>
+                <select class="bahan-select w-full border border-slate-200 p-2 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500 text-slate-700">${optionsHtml}</select>
+                <div><label class="block text-[10px] font-bold text-slate-500 mb-1">Jumlah Kemasan yang Digunakan (Pcs)</label><input type="number" class="bahan-qty w-full border border-slate-200 p-2 rounded-lg text-xs text-slate-700" value="${qty}" min="1"></div>
+            `;
+            container.appendChild(rowDiv);
+        }
+
+        function hapusBarisBahan(rowId) { const row = document.getElementById(rowId); if (row) row.remove(); }
+
+        function openModalCampurPakan() {
+            const container = document.getElementById('campur-bahan-list'); container.innerHTML = ''; 
+            tambahBarisBahan(); tambahBarisBahan();
+            document.getElementById('form-campur-nama-baru').value = ""; document.getElementById('form-campur-harga-jual').value = ""; document.getElementById('form-campur-minimum').value = "2";
+            document.getElementById('modal-campur-pakan').classList.remove('hidden');
+        }
+
+        function closeModalCampurPakan() { document.getElementById('modal-campur-pakan').classList.add('hidden'); }
+
+        function saveCampurPakan() {
+            const container = document.getElementById('campur-bahan-list'); const selectEls = container.getElementsByClassName('bahan-select'); const qtyEls = container.getElementsByClassName('bahan-qty');
+            const namaBaru = document.getElementById('form-campur-nama-baru').value.trim(); const hargaJual = Number(document.getElementById('form-campur-harga-jual').value) || 0; const minimum = Number(document.getElementById('form-campur-minimum').value) || 2;
+            if (!namaBaru) { showToast("Nama Racikan Baru wajib diisi!", true); return; }
+            let bahanList = []; let uniqueBahanIds = new Set();
+
+            for (let i = 0; i < selectEls.length; i++) {
+                const idBahan = selectEls[i].value; const qty = Number(qtyEls[i].value) || 0;
+                if (idBahan) {
+                    if (uniqueBahanIds.has(idBahan)) { showToast("Tidak boleh memilih jenis bubur yang sama berulang kali!", true); return; }
+                    if (qty <= 0) { showToast("Jumlah kemasan bahan harus minimal 1 pcs!", true); return; }
+                    const p = state.pakan.find(item => item.id === idBahan); if (!p) continue;
+                    const sisa = p.masuk - p.keluar; if (sisa < qty) { showToast(`Stok ${p.nama} tidak mencukupi! (Hanya sisa ${sisa} pcs)`, true); return; }
+                    bahanList.push({ pakan: p, qty: qty }); uniqueBahanIds.add(idBahan);
+                }
+            }
+            if (bahanList.length < 2) { showToast("Harap tentukan minimal 2 jenis pakan berbeda untuk dicampur!", true); return; }
+
+            let totalNilaiModal = 0; let totalUnitHasil = 0;
+            bahanList.forEach(item => { totalNilaiModal += (item.qty * (item.pakan.hargaBeli || 0)); totalUnitHasil += item.qty; });
+            const modalPerUnitCampuran = Math.round(totalNilaiModal / totalUnitHasil);
+            bahanList.forEach(item => { item.pakan.keluar += item.qty; });
+
+            const komposisi = bahanList.map(item => ({ idBahan: item.pakan.id, qtyPerUnit: item.qty }));
+            const pakanEksis = state.pakan.find(p => p.nama.toLowerCase() === namaBaru.toLowerCase());
+
+            if (pakanEksis) {
+                const sisaEksis = pakanEksis.masuk - pakanEksis.keluar; const totalNilaiGabungan = (sisaEksis * pakanEksis.hargaBeli) + totalNilaiModal; const totalStokGabungan = sisaEksis + totalUnitHasil;
+                pakanEksis.hargaBeli = Math.round(totalNilaiGabungan / totalStokGabungan); pakanEksis.masuk += totalUnitHasil; pakanEksis.hargaJual = hargaJual || pakanEksis.hargaJual; pakanEksis.isCampuran = true; pakanEksis.komposisi = komposisi;
+            } else {
+                state.pakan.push({ id: generateId("PKN", state.pakan), nama: namaBaru, masuk: totalUnitHasil, keluar: 0, minimum: minimum, hargaBeli: modalPerUnitCampuran, hargaJual: hargaJual, isCampuran: true, komposisi: komposisi });
+            }
+            showToast(`Campuran "${namaBaru}" berhasil diracik!`); saveToStorage(); closeModalCampurPakan(); renderPakanList();
+        }
+
+        // --- STREAMING_CHUNK:Financial / Kas Logic ---
+        function htmlEscape(str) { return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+        let kasTypeSelection = 'Pemasukan';
+        let sortTransaksiBy = 'tanggal-desc';
+        let sortTagihanBy = 'jatuh-tempo-asc';
+
+        function handleSortTransaksi(val) { sortTransaksiBy = val; renderTransaksiList(); }
+        function handleSortTagihan(val) { sortTagihanBy = val; renderTagihanList(); }
+
+        function selectTipeKas(tipe) {
+            const btnIn = document.getElementById('btn-kas-pemasukan'); const btnOut = document.getElementById('btn-kas-pengeluaran'); const btnSide = document.getElementById('btn-kas-sampingan'); const katSelect = document.getElementById('form-kas-kategori');
+            kasTypeSelection = tipe;
+            btnIn.className = "py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"; btnOut.className = "py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"; btnSide.className = "py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50";
+
+            if (tipe === 'Pemasukan') {
+                btnIn.className = "py-2.5 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700";
+                katSelect.innerHTML = `<option value="Jual Burung">Penjualan Burung</option><option value="Jual Pakan">Penjualan Pakan</option>`;
+            } else if (tipe === 'Pengeluaran') {
+                btnOut.className = "py-2.5 rounded-xl text-xs font-bold border-2 border-red-500 bg-red-50 text-red-700";
+                katSelect.innerHTML = `<option value="Beli Burung">Kulakan Burung</option><option value="Beli Pakan">Kulakan Pakan</option><option value="Bensin & Transport Kirim">Bensin & Transport Kirim</option><option value="Prive / Pribadi">Prive / Kebutuhan Pribadi</option><option value="Kerugian Burung">Kerugian Burung Mati/Sakit</option><option value="Operasional">Kebutuhan Toko / Operasional</option>`;
+            } else {
+                btnSide.className = "py-2.5 rounded-xl text-xs font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-700";
+                katSelect.innerHTML = `<option value="Makelaran (Bonus)">Makelaran (Bonus Jual Burung Orang)</option><option value="Uang Transport">Uang Transport dari Pembeli</option><option value="Lain-lain (Sampingan)">Lain-lain (Sampingan)</option>`;
+            }
+        }
+        
+        function renderTransaksiList() {
+            const container = document.getElementById('list-transaksi-container'); container.innerHTML = '';
+            document.getElementById('txt-total-trx').innerText = `${state.transaksi.length} Transaksi`;
+            if(state.transaksi.length === 0) { container.innerHTML = `<p class="text-center text-sm text-slate-400 py-6">Belum ada riwayat keuangan.</p>`; return; }
+
+            let sortedTrx = [...state.transaksi];
+            sortedTrx.sort((a, b) => {
+                const dA = new Date(a.tanggal).getTime(); const dB = new Date(b.tanggal).getTime();
+                if (dA === dB) return sortTransaksiBy === 'tanggal-desc' ? b.id.localeCompare(a.id) : a.id.localeCompare(b.id);
+                return sortTransaksiBy === 'tanggal-desc' ? dB - dA : dA - dB;
+            });
+
+            sortedTrx.forEach(t => {
+                const isPemasukan = t.tipe === 'Pemasukan'; const isSampingan = t.tipe === 'Sampingan';
+                let colorClass = "text-red-500"; let sign = "-";
+                if (isPemasukan) { colorClass = "text-green-600"; sign = "+"; } else if (isSampingan) { colorClass = "text-indigo-600"; sign = "+"; }
+
+                const el = document.createElement('div'); el.className = "p-4 flex justify-between items-center hover:bg-slate-50/40 transition duration-150";
+                el.innerHTML = `
+                    <div class="flex-1 pr-4">
+                        <p class="text-xs text-slate-400 font-bold">${t.tanggal} • <span class="text-slate-600 font-extrabold">${htmlEscape(t.kategori)}</span></p>
+                        <h4 class="font-extrabold text-sm text-slate-800 mt-0.5">${htmlEscape(t.keterangan || "-")}</h4>
+                    </div>
+                    <div class="text-right flex flex-col items-end">
+                        <span class="font-black text-sm ${colorClass}">${sign} Rp ${Number(t.nominal).toLocaleString('id-ID')}</span>
+                        <button onclick="hapusTransaksi('${t.id}')" class="text-[10px] text-red-500 hover:underline mt-1 font-bold">Hapus Kas</button>
+                    </div>`;
+                container.appendChild(el);
+            });
+        }
+
+        function openModalTransaksi() { document.getElementById('form-kas-nominal').value = ""; document.getElementById('form-kas-keterangan').value = ""; selectTipeKas('Pemasukan'); document.getElementById('modal-transaksi').classList.remove('hidden'); }
+        function closeModalTransaksi() { document.getElementById('modal-transaksi').classList.add('hidden'); }
+        
+        function saveTransaksi() {
+            const nominal = Number(document.getElementById('form-kas-nominal').value);
+            if(!nominal) { showToast("Nominal wajib diisi!", true); return; }
+            state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: new Date().toISOString().split('T')[0], tipe: kasTypeSelection, kategori: document.getElementById('form-kas-kategori').value, nominal, keterangan: document.getElementById('form-kas-keterangan').value.trim() });
+            
+            const select = document.getElementById('dashboard-period');
+            if (select) select.setAttribute('data-selected', new Date().toISOString().substring(0, 7));
+            
+            showToast("Kas dicatat!"); saveToStorage(); closeModalTransaksi(); renderTransaksiList();
+        }
+        
+        function hapusTransaksi(id) { customConfirm("Hapus Kas", `Hapus transaksi ${id}? Saldo akan disesuaikan otomatis.`, "💰", function() { state.transaksi = state.transaksi.filter(t => t.id !== id); showToast("Kas dihapus!"); saveToStorage(); renderTransaksiList(); }); }
+
+        function renderTagihanList() {
+            const container = document.getElementById('list-tagihan-container'); container.innerHTML = '';
+            if(state.tagihan.length === 0) { container.innerHTML = `<div class="text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-slate-200"><span class="text-4xl">📒</span><h3 class="mt-2 text-sm font-bold text-slate-800">Buku Tagihan Kosong</h3><p class="mt-1 text-xs text-slate-400">Tagihan akan otomatis tercatat jika Anda memilih sistem pembayaran DP/Hutang saat jual-beli.</p></div>`; return; }
+
+            const lunasTagihan = state.tagihan.filter(t => t.sisa <= 0); const belumLunasTagihan = state.tagihan.filter(t => t.sisa > 0);
+            const sortFn = (a, b) => {
+                let dJatuhA = new Date(a.jatuhTempo).getTime(); let dJatuhB = new Date(b.jatuhTempo).getTime();
+                if (isNaN(dJatuhA)) dJatuhA = Infinity; if (isNaN(dJatuhB)) dJatuhB = Infinity;
+                const dTanggalA = new Date(a.tanggal).getTime(); const dTanggalB = new Date(b.tanggal).getTime();
+                if (sortTagihanBy === 'jatuh-tempo-asc') return dJatuhA - dJatuhB; if (sortTagihanBy === 'jatuh-tempo-desc') return dJatuhB - dJatuhA;
+                if (sortTagihanBy === 'tanggal-asc') return dTanggalA - dTanggalB; if (sortTagihanBy === 'tanggal-desc') return dTanggalB - dTanggalA; return 0;
+            };
+
+            const allTagihan = [...belumLunasTagihan.sort(sortFn), ...lunasTagihan.sort(sortFn)];
+            allTagihan.forEach(t => {
+                const isPiutang = t.tipe === 'Piutang'; const isLunas = t.sisa <= 0; const colorTheme = isLunas ? 'slate' : (isPiutang ? 'orange' : 'red');
+                container.innerHTML += `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border ${isLunas ? 'border-slate-100 opacity-70' : `border-${colorTheme}-200`}">
+                        <div class="flex justify-between items-start mb-2">
+                            <div><span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded text-${colorTheme}-700 bg-${colorTheme}-100">${t.tipe}</span><span class="text-[10px] text-slate-400 ml-1">Jatuh Tempo: ${t.jatuhTempo}</span></div>
+                            ${isLunas ? `<span class="text-xs font-black text-emerald-600">✅ LUNAS</span>` : `<button onclick="bukaPelunasan('${t.id}')" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1 rounded-lg">Cicil / Lunasi</button>`}
+                        </div>
+                        <h4 class="font-extrabold text-sm text-slate-800">${htmlEscape(t.deskripsi)}</h4>
+                        <div class="mt-3 bg-slate-50 rounded-xl p-3 flex justify-between items-center text-xs">
+                            <div><p class="text-slate-500">Total Nilai</p><p class="font-bold text-slate-700">Rp ${t.total.toLocaleString('id-ID')}</p></div>
+                            <div class="text-right"><p class="text-slate-500">Sisa Tagihan</p><p class="font-black text-lg text-${colorTheme}-600">Rp ${t.sisa.toLocaleString('id-ID')}</p></div>
+                        </div>
+                        <div class="mt-2 text-right"><button onclick="hapusTagihan('${t.id}')" class="text-[10px] text-slate-400 hover:text-red-500 font-bold">Hapus Buku Tagihan</button></div>
+                    </div>`;
+            });
+        }
+
+        function hapusTagihan(id) { customConfirm("Hapus Buku Tagihan", "Catatan tagihan akan dihapus permanen. (Ini tidak mempengaruhi saldo kas utama Anda).", "📒", function() { state.tagihan = state.tagihan.filter(t => t.id !== id); showToast("Tagihan dihapus dari buku!"); saveToStorage(); renderTagihanList(); }); }
+        function bukaPelunasan(id) {
+            const t = state.tagihan.find(x => x.id === id); if (!t) return;
+            document.getElementById('form-tagihan-id').value = t.id; document.getElementById('form-tagihan-desc').innerText = `${t.tipe}: ${t.deskripsi}`; document.getElementById('form-tagihan-sisa').innerText = `Rp ${t.sisa.toLocaleString('id-ID')}`; document.getElementById('form-tagihan-nominal').value = t.sisa; document.getElementById('modal-bayar-tagihan').classList.remove('hidden');
+        }
+        function closeModalBayarTagihan() { document.getElementById('modal-bayar-tagihan').classList.add('hidden'); }
+        function saveBayarTagihan() {
+            const id = document.getElementById('form-tagihan-id').value; const nominal = Number(document.getElementById('form-tagihan-nominal').value); const tagihan = state.tagihan.find(t => t.id === id);
+            if (!nominal || !tagihan) { showToast("Nominal tidak valid!", true); return; } if (nominal > tagihan.sisa) { showToast("Nominal melebihi sisa tagihan!", true); return; }
+            state.transaksi.push({ id: generateId("TRX", state.transaksi), tanggal: new Date().toISOString().split('T')[0], tipe: tagihan.tipe === 'Piutang' ? "Pemasukan" : "Pengeluaran", kategori: "Operasional", nominal: nominal, keterangan: `Pelunasan ${tagihan.tipe} - ${tagihan.deskripsi}` });
+            tagihan.dibayar += nominal; tagihan.sisa -= nominal; if (tagihan.sisa <= 0) tagihan.status = "Lunas";
+            showToast("Pembayaran Tagihan / Cicilan berhasil dicatat ke Kas!"); saveToStorage(); closeModalBayarTagihan(); renderTagihanList();
+        }
+
+        // --- STREAMING_CHUNK:Backup, Data Management & Init ---
+        function triggerFileSelect() { document.getElementById('file-backup-input').click(); }
+        function eksporExcelGabungan() {
+            try {
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.burung), "Data Burung"); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.pakan), "Stok Pakan"); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.transaksi), "Arus Kas"); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.tagihan), "Buku Tagihan");
+                XLSX.writeFile(wb, `Laporan_ParrotSys_Lengkap_${new Date().toISOString().split('T')[0]}.xlsx`); showToast("Laporan Excel diunduh!");
+            } catch (e) { showToast("Gagal ekspor Excel!", true); }
+        }
+        function eksporData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const dl = document.createElement('a'); dl.href = dataStr; dl.download = `Backup_ParrotSys_${new Date().toISOString().split('T')[0]}.json`; dl.click(); showToast("Backup sistem (.json) diunduh!");
+        }
+        function imporData(event) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if(imported.burung && imported.transaksi) { state = imported; if(!state.tagihan) state.tagihan = []; saveToStorage(); showToast("Data pulih!"); switchTab('dashboard'); } else showToast("File invalid!", true);
+                } catch(err) { showToast("Gagal baca file!", true); }
+            };
+            reader.readAsText(event.target.files[0]);
+        }
+        function resetSemuaData() { customConfirm("Kembalikan ke Setelan Pabrik", "Hapus seluruh data secara permanen?", "⚠️", function() { state = { burung: [], pakan: [], transaksi: [], tagihan: [] }; saveToStorage(); showToast("Sistem dikosongkan."); switchTab('dashboard'); }); }
+
+        window.onload = function() { initCharts(); populatePeriodDropdown(); updateDashboard(); }
+    </script>
+</body>
+</html>
